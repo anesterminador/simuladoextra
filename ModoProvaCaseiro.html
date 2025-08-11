@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Prova – Cronômetros Integrados</title>
+  <style>
+    body {
+      margin: 0;
+      background-color: #ffffff;
+      font-family: Arial, sans-serif;
+    }
+
+    #cronometroCentral {
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #000;
+      color: #fff;
+      font-size: 2.625em;
+      font-weight: bold;
+      padding: 8px 18px;
+      border-radius: 10px;
+    }
+
+    #cronometroSuperiorDireito {
+      position: absolute;
+      top: 40px;
+      right: 50px;
+      background-color: #000;
+      color: #fff;
+      font-size: 2.625em;
+      font-weight: bold;
+      padding: 8px 18px;
+      border-radius: 10px;
+    }
+
+    #marcadorQuestao {
+      position: absolute;
+      top: 120px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.4em;
+      font-weight: bold;
+    }
+
+    #controles {
+      position: absolute;
+      top: 40px;
+      left: 50px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px 20px;
+    }
+
+    .botao {
+      width: 140px;
+      padding: 12px;
+      font-size: 1em;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .botao:active {
+      transform: scale(1.1);
+    }
+
+    #btnIniciar {
+      background-color: #888;
+      color: white;
+    }
+
+    #btnPausar {
+      background-color: #888;
+      color: white;
+    }
+
+    #btnAvancar {
+      background-color: #28a745;
+      color: white;
+    }
+
+    #btnRetroceder {
+      background-color: #007bff;
+      color: white;
+    }
+
+    .alerta {
+      color: #ff0000 !important;
+    }
+
+    .zerado {
+      color: #ff0000 !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cronometroCentral">00:00</div>
+  <div id="marcadorQuestao">QUESTÃO <span id="questaoAtual">1</span>/12</div>
+  <div id="cronometroSuperiorDireito">30:00</div>
+
+  <div id="controles">
+    <button id="btnIniciar" class="botao">INICIAR</button>
+    <button id="btnPausar" class="botao">PAUSAR</button>
+    <button id="btnRetroceder" class="botao">RETROCEDER</button>
+    <button id="btnAvancar" class="botao">AVANÇAR</button>
+  </div>
+
+  <script>
+    const TOTAL_MINUTOS_PROVA = 30;
+    const TOTAL_SEGUNDOS_PROVA = TOTAL_MINUTOS_PROVA * 60;
+    const BLOCO_SEGUNDOS = 2.5 * 60;
+    const TOTAL_QUESTOES = 12;
+
+    let progressSeg = 0;
+    let regressSeg = TOTAL_SEGUNDOS_PROVA;
+    let currentQuest = 1;
+    let intervalo = null;
+
+    const $progressDisplay = document.getElementById('cronometroCentral');
+    const $regressDisplay = document.getElementById('cronometroSuperiorDireito');
+    const $btnIniciar = document.getElementById('btnIniciar');
+    const $btnPausar = document.getElementById('btnPausar');
+    const $btnAvancar = document.getElementById('btnAvancar');
+    const $btnRetroceder = document.getElementById('btnRetroceder');
+    const $marcador = document.getElementById('questaoAtual');
+
+    const formatMMSS = (seg) => {
+      const m = String(Math.floor(seg / 60)).padStart(2, '0');
+      const s = String(seg % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    };
+
+    const updateProgressColor = () => {
+      const limiteAtual = currentQuest * BLOCO_SEGUNDOS;
+      if (progressSeg > limiteAtual) {
+        $progressDisplay.classList.add('alerta');
+      } else {
+        $progressDisplay.classList.remove('alerta');
+      }
+    };
+
+    const atualizarDisplays = () => {
+      $progressDisplay.textContent = formatMMSS(progressSeg);
+      $regressDisplay.textContent = formatMMSS(Math.max(regressSeg, 0));
+    };
+
+    const iniciarCronometros = () => {
+      if (!intervalo) {
+        intervalo = setInterval(() => {
+          progressSeg++;
+          regressSeg--;
+          atualizarDisplays();
+          updateProgressColor();
+
+          if (regressSeg <= 0) {
+            clearInterval(intervalo);
+            intervalo = null;
+            $regressDisplay.classList.add('zerado');
+            $btnAvancar.disabled = true;
+            $btnRetroceder.disabled = true;
+          }
+        }, 1000);
+      }
+    };
+
+    const pausarCronometros = () => {
+      clearInterval(intervalo);
+      intervalo = null;
+    };
+
+    const proximaQuestao = () => {
+      if (currentQuest < TOTAL_QUESTOES) {
+        currentQuest++;
+        $marcador.textContent = currentQuest;
+        updateProgressColor();
+        if (currentQuest === TOTAL_QUESTOES) {
+          $btnAvancar.disabled = true;
+        }
+        $btnRetroceder.disabled = false;
+      }
+    };
+
+    const retrocederQuestao = () => {
+      if (currentQuest > 1) {
+        currentQuest--;
+        $marcador.textContent = currentQuest;
+        updateProgressColor();
+        $btnAvancar.disabled = false;
+      }
+      if (currentQuest === 1) {
+        $btnRetroceder.disabled = true;
+      }
+    };
+
+    $btnIniciar.addEventListener('click', iniciarCronometros);
+    $btnPausar.addEventListener('click', pausarCronometros);
+    $btnAvancar.addEventListener('click', proximaQuestao);
+    $btnRetroceder.addEventListener('click', retrocederQuestao);
+
+    atualizarDisplays();
+    $btnRetroceder.disabled = true;
+  </script>
+
+</body>
+</html>
